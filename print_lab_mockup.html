@@ -51,9 +51,12 @@ h2{font-size:20px;line-height:1.25;margin:0 0 6px;font-weight:750;letter-spacing
 .pcard[data-product="sticker"] .thumb{background:#f3f0e8}
 .pcard[data-product="bookmark"] .thumb{background:#f6f3ee}
 .pcard[data-product="acrylic"] .thumb{background:#cfc8be}
+.pcard[data-product="b5"] .thumb{background:#f3eee6}
+.pcard[data-product="a5"] .thumb{background:#efe6da}
+.pcard[data-product="badge"] .thumb{background:#d5dbe3}
 .mcard[data-foil="silver"] .thumb{background:repeating-linear-gradient(115deg,rgba(255,255,255,.5) 0 2px,transparent 2px 7px),linear-gradient(160deg,#f7f8fb,#8d97a4 46%,#6d7580)}
 .mcard[data-foil="holo"] .thumb{background:repeating-linear-gradient(60deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px),conic-gradient(from 80deg,#5af,#fc8,#af8,#f7a,#8df,#5af)}
-.mcard[data-foil="flake"] .thumb{background:radial-gradient(circle at 20% 30%,#fff 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#ddd 0 3px,transparent 4px),linear-gradient(160deg,#c5ccd4,#3a414a)}
+.mcard[data-foil="flake"] .thumb{background:radial-gradient(circle at 12% 22%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 28% 70%,#f7f8fa 0 5px,transparent 6px),radial-gradient(circle at 46% 38%,#9aa3ae 0 2px,transparent 3px),radial-gradient(circle at 70% 24%,#fff 0 3px,transparent 4px),radial-gradient(circle at 82% 68%,#e8edf2 0 7px,transparent 8px),linear-gradient(165deg,#c5ccd4,#8b949e 45%,#eef2f5 72%,#6e7782)}
 .mcard[data-foil="gold"] .thumb{background:repeating-linear-gradient(100deg,rgba(255,236,170,.45) 0 3px,transparent 3px 8px),linear-gradient(160deg,#fff1c4,#d7a441 42%,#8a5a12 72%,#f0d48a)}
 .row{display:flex;justify-content:space-between;gap:12px;margin:14px 0 4px;color:#d0d0d8;font-size:13px}
 .row span:last-child{font-variant-numeric:tabular-nums;color:#f2f2f6}
@@ -105,10 +108,13 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#
 
   <section class="block">
     <h2>01 — 商品選擇</h2>
-    <p class="lede">六種商品，各自的比例與結構。圖稿維持原比例，不會被拉扁或翻轉。</p>
+    <p class="lede">每種商品有自己的比例與結構。圖稿維持原比例；圓形徽章會居中裁切鋪滿。</p>
     <div class="grid3" id="products">
       <button type="button" class="pcard on" data-product="poster" aria-pressed="true"><span class="thumb"><img alt="掛畫／海報" data-thumb="poster"></span><span class="name">掛畫 / 海報</span></button>
       <button type="button" class="pcard" data-product="postcard" aria-pressed="false"><span class="thumb"><img alt="明信片" data-thumb="postcard"></span><span class="name">明信片</span></button>
+      <button type="button" class="pcard" data-product="b5" aria-pressed="false"><span class="thumb"><img alt="B5 同人誌" data-thumb="b5"></span><span class="name">B5 同人誌</span></button>
+      <button type="button" class="pcard" data-product="a5" aria-pressed="false"><span class="thumb"><img alt="A5 同人誌" data-thumb="a5"></span><span class="name">A5 同人誌</span></button>
+      <button type="button" class="pcard" data-product="badge" aria-pressed="false"><span class="thumb"><img alt="圓形徽章" data-thumb="badge"></span><span class="name">圓形徽章</span></button>
       <button type="button" class="pcard" data-product="card" aria-pressed="false"><span class="thumb"><img alt="收藏卡" data-thumb="card"></span><span class="name">收藏卡</span></button>
       <button type="button" class="pcard" data-product="sticker" aria-pressed="false"><span class="thumb"><img alt="貼紙" data-thumb="sticker"></span><span class="name">貼紙</span></button>
       <button type="button" class="pcard" data-product="bookmark" aria-pressed="false"><span class="thumb"><img alt="書籤" data-thumb="bookmark"></span><span class="name">書籤</span></button>
@@ -139,8 +145,17 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#
       <button type="button" data-view="back">背面</button>
     </div>
     <button type="button" class="btn" id="flip">翻面</button>
-    <div class="row"><span>紙張厚度</span><span id="thickVal">6 mm</span></div>
+    <div class="row"><span id="thickLabel">紙張厚度</span><span id="thickVal">6 mm</span></div>
     <input id="thickness" type="range" min="1" max="16" value="6" aria-label="紙張厚度">
+    <div id="badgeBlock" hidden>
+      <div class="row"><span>徽章直徑</span><span id="badgeVal">58 mm</span></div>
+      <select id="badgeSize" aria-label="徽章直徑">
+        <option value="32">32 mm</option>
+        <option value="44">44 mm</option>
+        <option value="58" selected>58 mm</option>
+        <option value="75">75 mm</option>
+      </select>
+    </div>
     <div class="row"><span>邊緣樣式</span><span id="edgeStyleVal">平整</span></div>
     <select id="edgeStyle" aria-label="邊緣樣式">
       <option value="square">平整</option>
@@ -230,7 +245,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
 const canvas = $('view');
-const PRODUCTS = ['poster', 'postcard', 'card', 'sticker', 'bookmark', 'acrylic'];
+const PRODUCTS = ['poster', 'postcard', 'b5', 'a5', 'badge', 'card', 'sticker', 'bookmark', 'acrylic'];
 const FOILS = ['silver', 'holo', 'flake', 'gold'];
 const FOIL_INDEX = { silver: 0, holo: 1, flake: 2, gold: 3 };
 const FRAMES = ['black', 'silver', 'gold', 'white', 'wood', 'none'];
@@ -239,7 +254,9 @@ const EDGES = ['square', 'round', 'bevel'];
 const BGS = ['studio', 'light', 'black', 'blue'];
 const EDGE_LABEL = { square: '平整', round: '圓角', bevel: '斜邊' };
 const MAT_COLOR = { cream: 0xe6dccb, white: 0xf7f6f2, gray: 0xc5c7cc, black: 0x1c1d21, wine: 0x6e3038 };
-const THUMB_BG = { poster: 0xe7e2da, postcard: 0x2c6ebd, card: 0x121318, sticker: 0xf4f1ea, bookmark: 0xf7f4ee, acrylic: 0xcfc6bb };
+const THUMB_BG = { poster: 0xe7e2da, postcard: 0x2c6ebd, b5: 0xf4efe6, a5: 0xefe6da, badge: 0xd5dbe3, card: 0x121318, sticker: 0xf4f1ea, bookmark: 0xf7f4ee, acrylic: 0xcfc6bb };
+const MM = 0.012;
+const BADGE_SIZES = [32, 44, 58, 75];
 const STAGE_BG = {
   studio: 'radial-gradient(ellipse at 50% 38%,#343846 0%,#191b22 52%,#0c0c0e 100%)',
   light: 'radial-gradient(ellipse at 50% 38%,#f7f4ee,#d9d3c7)',
@@ -255,7 +272,8 @@ const VIEWS = {
 };
 const DEFAULTS = {
   product: 'poster', foil: 'silver', amount: 85, thickness: 6, edgeStyle: 'square', edgeWidth: 6,
-  frame: 'black', frameWidth: 13, mat: 'cream', matWidth: 10, background: 'studio', light: 74, shadow: 58
+  frame: 'black', frameWidth: 13, mat: 'cream', matWidth: 10, background: 'studio', light: 74, shadow: 58,
+  badgeMm: 58
 };
 const STORE_KEY = 'rispapafu-print-lab-v1';
 
@@ -343,16 +361,29 @@ function paintSwatch(kind) {
       g.fill();
     }
   } else if (kind === 'flake') {
-    g.fillStyle = '#2a3038'; g.fillRect(0, 0, 480, 300);
-    for (let i = 0; i < 90; i++) {
-      const x = Math.random() * 480, y = Math.random() * 300, s = 8 + Math.random() * 28;
-      const v = 140 + Math.random() * 110;
-      g.fillStyle = `rgb(${v},${v},${v + 8})`;
+    let seed = 19;
+    const rnd = () => { seed = (seed * 16807 + 11) % 2147483647; return (seed & 2147483646) / 2147483646; };
+    g.fillStyle = '#b7c0c9'; g.fillRect(0, 0, 480, 300);
+    for (let i = 0; i < 420; i++) {
+      const x = rnd() * 500 - 10, y = rnd() * 320 - 10;
+      const s = rnd() < 0.72 ? 1.5 + rnd() * 7 : 8 + rnd() * 26;
+      const v = rnd() < 0.18 ? 255 : 90 + rnd() * 150;
+      g.fillStyle = `rgb(${v},${v},${Math.min(255, v + 6)})`;
       g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + s, y + s * 0.3);
-      g.lineTo(x + s * 0.4, y + s);
+      const n = 3 + (rnd() * 3 | 0);
+      for (let k = 0; k < n; k++) {
+        const a = rnd() * Math.PI * 2;
+        const rr = s * (0.35 + rnd() * 0.75);
+        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * (0.6 + rnd() * 0.6);
+        if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath();
       g.fill();
+    }
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * 480, y = rnd() * 300, s = rnd() < 0.7 ? 1.2 : 2.4;
+      g.fillRect(x, y, s, s);
     }
   } else {
     const lg = g.createLinearGradient(0, 0, 400, 300);
@@ -546,7 +577,8 @@ function setupThree() {
     foilType: { value: 0 },
     amount: { value: 0.85 },
     uLight: { value: 0.74 },
-    uCutout: { value: 0 }
+    uCutout: { value: 0 },
+    uSolid: { value: 0 }
   };
   const vert = `
     varying vec2 vUv;
@@ -565,6 +597,7 @@ function setupThree() {
     uniform float amount;
     uniform float uLight;
     uniform float uCutout;
+    uniform float uSolid;
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vV;
@@ -575,8 +608,30 @@ function setupThree() {
       float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
       return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
     }
+    vec4 flakeLayer(vec2 uv, float scale, vec3 V, vec3 N) {
+      vec2 p = uv * scale;
+      vec2 id = floor(p);
+      vec2 f = fract(p) - 0.5;
+      float ang = hash(id) * 6.28318;
+      float co = cos(ang), si = sin(ang);
+      vec2 q = vec2(co * f.x - si * f.y, si * f.x + co * f.y);
+      float hx = mix(0.06, 0.46, hash(id + 1.3));
+      float hy = mix(0.025, 0.22, hash(id + 2.7));
+      float shard = step(abs(q.x), hx) * step(abs(q.y), hy);
+      shard *= step(abs(q.x) / max(hx, 0.001) + abs(q.y) / max(hy, 0.001), 1.15 + hash(id + 4.2));
+      float m = shard * step(0.08, hash(id + 5.5));
+      vec3 Rf = reflect(-V, normalize(N + vec3(hash(id + 1.1) - 0.5, hash(id + 8.4) - 0.5, 0.35) * 1.6));
+      float spec = pow(clamp(dot(Rf, normalize(vec3(-0.22, 0.82, 0.52))), 0.0, 1.0), 16.0);
+      spec += pow(clamp(dot(Rf, normalize(vec3(0.78, 0.05, 0.62))), 0.0, 1.0), 34.0);
+      float tone = hash(id + 6.6);
+      vec3 silver = mix(vec3(0.28, 0.30, 0.34), vec3(0.86, 0.89, 0.93), tone);
+      silver += vec3(1.15) * spec;
+      return vec4(silver * m, m);
+    }
     void main() {
       vec4 base = texture2D(map, vUv);
+      base.rgb = mix(vec3(0.93, 0.91, 0.87), base.rgb, base.a);
+      base.a = mix(base.a, 1.0, clamp(uSolid, 0.0, 1.0));
       vec3 N = normalize(vN);
       vec3 V = normalize(vV);
       vec3 R = reflect(-V, N);
@@ -596,20 +651,14 @@ function setupThree() {
         foil = rainbow * (0.55 + diamond * 0.9) * (0.4 + shade * 0.75);
         foil += rainbow * diamond * 0.35;
       } else if (foilType >= 1.5 && foilType < 2.5) {
-        vec2 p = vUv * vec2(10.0, 13.0);
-        p += 0.55 * vec2(noise(vUv * 3.5), noise(vUv * 3.5 + 2.7));
-        vec2 cell = floor(p);
-        float n = hash(cell);
-        vec2 f = fract(p);
-        float crack = smoothstep(0.11, 0.0, min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y)));
-        vec3 dark = vec3(0.16, 0.17, 0.2);
-        vec3 mid = vec3(0.62, 0.66, 0.72);
-        vec3 bright = vec3(0.97, 0.98, 1.0);
-        foil = mix(dark, mix(mid, bright, smoothstep(0.25, 0.9, n)), 0.35 + 0.65 * n);
-        foil = mix(foil, vec3(0.05, 0.055, 0.06), crack);
-        foil += vec3(pow(hash(cell + 9.2), 18.0)) * 0.85;
-        foil *= shade;
-        foil += vec3(0.9) * gloss * 0.35;
+        vec4 a1 = flakeLayer(vUv, 5.5, V, N);
+        vec4 a2 = flakeLayer(vUv + 0.13, 11.0, V, N);
+        vec4 a3 = flakeLayer(vUv + 0.37, 19.0, V, N);
+        vec4 a4 = flakeLayer(vUv + 0.21, 34.0, V, N);
+        float mask = clamp(a1.a + a2.a + a3.a + a4.a, 0.0, 1.0);
+        vec3 chips = a1.rgb + a2.rgb + a3.rgb + a4.rgb;
+        foil = mix(vec3(0.34, 0.36, 0.40), chips, mask);
+        foil *= 0.42 + shade * 0.95;
       } else if (foilType >= 2.5) {
         float blot = noise(vUv * 5.5);
         float vein = noise(vUv * 13.0);
@@ -623,7 +672,8 @@ function setupThree() {
       vec3 result = mix(base.rgb, foil, a);
       float fres = pow(1.0 - abs(dot(N, V)), 2.4);
       vec3 rimCol = foilType >= 2.5 ? vec3(1.0, 0.8, 0.42) : vec3(0.86, 0.9, 1.0);
-      result += rimCol * fres * a * 0.32;
+      float fresAmt = (foilType >= 1.5 && foilType < 2.5) ? 0.06 : 0.32;
+      result += rimCol * fres * a * fresAmt;
       result *= 0.58 + uLight * 0.7;
       if (uCutout > 0.5 && base.a < 0.05) discard;
       gl_FragColor = vec4(result * base.a, base.a);
@@ -1127,17 +1177,151 @@ function buildPoster() {
   art.cut = 'plane';
 }
 function buildPostcard() {
-  const W = 2.52, H = 1.68, depth = depthOf('postcard');
-  const rad = state.edgeStyle === 'round' ? 0.12 : 0.03;
-  const inset = Math.max(0.08, (state.edgeWidth / 100) * 0.55, rad);
+  const W = 148 * MM, H = 100 * MM, depth = depthOf('postcard');
+  const rad = state.edgeStyle === 'round' ? Math.min(W, H) * 0.06 : 0.02;
+  const inset = Math.max(0.05, (state.edgeWidth / 100) * Math.min(W, H) * 0.45, rad);
   const fit = contain(W - inset * 2, H - inset * 2, art.aspect);
   const g = new THREE.Group();
-  addMesh(g, paperBody(W, H, depth, state.edgeStyle === 'square' ? 'round' : state.edgeStyle, 0.05), paperMat, 0, 0, depth / 2);
+  addMesh(g, paperBody(W, H, depth, state.edgeStyle === 'square' ? 'round' : state.edgeStyle, 0.045), paperMat, 0, 0, depth / 2);
   addArt(g, fit.w, fit.h, 0, 0, depth + 0.01, {});
-  addMesh(g, new THREE.PlaneGeometry(W - 0.06, H - 0.06), texMaterial(postcardBack(), 0.9), 0, 0, -0.004, { rot: [0, Math.PI, 0], cast: false });
+  addMesh(g, new THREE.PlaneGeometry(W - 0.04, H - 0.04), texMaterial(postcardBack(), 0.9), 0, 0, -0.004, { rot: [0, Math.PI, 0], cast: false });
   g.rotation.x = -0.1;
   product.add(g);
+  stage.dataset.sheetMm = '148x100';
   art.cut = 'plane';
+}
+function bookMm() {
+  const t = (clamp(state.thickness, 1, 16) - 1) / 15;
+  return 2 + t * 6;
+}
+function bookPageCount(mm) {
+  return Math.max(8, Math.round(mm / 0.12));
+}
+function bookBackCanvas() {
+  const c = document.createElement('canvas');
+  c.width = 700; c.height = 1000;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f3eee4';
+  g.fillRect(0, 0, 700, 1000);
+  g.strokeStyle = '#c8beae';
+  g.lineWidth = 8;
+  g.strokeRect(56, 56, 588, 888);
+  g.fillStyle = '#2c2926';
+  g.fillRect(230, 860, 240, 12);
+  g.fillStyle = '#8a8175';
+  g.font = '28px Georgia, serif';
+  g.textAlign = 'center';
+  g.fillText('BACK COVER', 350, 780);
+  return c;
+}
+function buildBook(widthMm, heightMm) {
+  const W = widthMm * MM, H = heightMm * MM;
+  const mm = bookMm();
+  const pageD = Math.max(0.045, mm * MM * 2.75);
+  const coverT = 0.012;
+  const overhang = Math.min(W, H) * 0.035;
+  const spineT = 0.03;
+  const left = -W / 2 + overhang;
+  const right = W / 2 - spineT - 0.006;
+  const pageW = Math.max(0.2, right - left);
+  const pageH = H - overhang * 2;
+  const pageX = (left + right) / 2;
+  const pages = bookPageCount(mm);
+  const sheets = Math.min(16, Math.max(8, Math.round(pages / 4)));
+  const sheetT = pageD / sheets;
+  const tones = [0xfffdf8, 0xe9e0d2, 0xf6f1e6];
+  for (let i = 0; i < sheets; i++) {
+    const mat = new THREE.MeshStandardMaterial({ color: tones[i % tones.length], roughness: 0.94, metalness: 0 });
+    mat.userData.owned = true;
+    const z = -pageD / 2 + sheetT * (i + 0.5);
+    addMesh(product, new THREE.BoxGeometry(pageW, pageH, sheetT * 0.9), mat, pageX, 0, z);
+  }
+  const frontZ = pageD / 2 + coverT / 2;
+  addMesh(product, new THREE.BoxGeometry(W, H, coverT), paperMat, 0, 0, frontZ);
+  const fit = contain(W - overhang * 1.4, H - overhang * 1.4, art.aspect);
+  addArt(product, fit.w, fit.h, 0, 0, frontZ + coverT / 2 + 0.005, {});
+  const backZ = -(pageD / 2 + coverT / 2);
+  addMesh(product, new THREE.BoxGeometry(W, H, coverT), paperMat, 0, 0, backZ);
+  addMesh(product, new THREE.PlaneGeometry(W * 0.92, H * 0.92), texMaterial(bookBackCanvas(), 0.9), 0, 0, backZ - coverT / 2 - 0.004, { rot: [0, Math.PI, 0], cast: false });
+  const spineMat = new THREE.MeshStandardMaterial({ color: 0x3a342f, roughness: 0.58, metalness: 0.12 });
+  spineMat.userData.owned = true;
+  const spineD = pageD + coverT * 2;
+  addMesh(product, new THREE.BoxGeometry(spineT, H, spineD), spineMat, W / 2 - spineT / 2, 0, 0);
+  for (const y of [H * 0.18, -H * 0.18]) {
+    addMesh(product, new THREE.BoxGeometry(0.012, H * 0.035, 0.01), metalMat, W / 2 + 0.001, y, 0);
+  }
+  stage.dataset.sheetMm = `${widthMm}x${heightMm}`;
+  stage.dataset.bookMm = mm.toFixed(2);
+  stage.dataset.pages = String(pages);
+  art.cut = 'plane';
+}
+function buildB5() { buildBook(182, 257); }
+function buildA5() { buildBook(148, 210); }
+function domeGeometry(radius, aspect) {
+  const seg = 64, rings = 16, domeH = radius * 0.42;
+  const pos = [], uv = [], idx = [];
+  const cover = (x, y) => {
+    const nx = x / radius, ny = y / radius;
+    if (aspect >= 1) return [0.5 + nx * 0.5 / aspect, 0.5 + ny * 0.5];
+    return [0.5 + nx * 0.5, 0.5 + ny * 0.5 * aspect];
+  };
+  pos.push(0, 0, domeH);
+  uv.push(...cover(0, 0));
+  for (let i = 1; i <= rings; i++) {
+    const t = i / rings;
+    let r, z;
+    if (t <= 0.8) {
+      const u = t / 0.8;
+      r = radius * u;
+      z = domeH * Math.cos(u * 0.85);
+    } else {
+      const u = (t - 0.8) / 0.2;
+      const ang = u * 1.05;
+      r = radius * (0.98 - 0.1 * (1 - Math.cos(ang)));
+      z = domeH * Math.cos(0.85) - radius * 0.28 * Math.sin(ang);
+    }
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      pos.push(x, y, z);
+      uv.push(...cover(Math.cos(a) * Math.min(r, radius), Math.sin(a) * Math.min(r, radius)));
+    }
+  }
+  const stride = seg + 1;
+  for (let j = 0; j < seg; j++) idx.push(0, 1 + j, 2 + j);
+  for (let i = 0; i < rings - 1; i++) {
+    for (let j = 0; j < seg; j++) {
+      const a = 1 + i * stride + j;
+      const b = a + stride;
+      idx.push(a, b, a + 1);
+      idx.push(a + 1, b, b + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+function buildBadge() {
+  const mm = BADGE_SIZES.includes(state.badgeMm) ? state.badgeMm : 58;
+  const R = (mm / 2) * MM;
+  foilUniforms.uCutout.value = 0;
+  addMesh(product, domeGeometry(R, art.aspect), foilFront, 0, 0, 0, { renderOrder: 2 });
+  addMesh(product, new THREE.TorusGeometry(R * 0.98, R * 0.09, 12, 64), metalMat, 0, 0, -R * 0.02);
+  const shellD = Math.max(0.03, R * 0.18);
+  addMesh(product, new THREE.CylinderGeometry(R * 0.95, R * 0.9, shellD, 48), metalMat, 0, 0, -shellD * 0.65, { rot: [Math.PI / 2, 0, 0] });
+  const pinZ = -shellD * 0.72;
+  addMesh(product, new THREE.CylinderGeometry(0.016, 0.016, R * 1.35, 12), metalMat, 0, R * 0.22, pinZ - 0.02, { rot: [0, 0, Math.PI / 2] });
+  addMesh(product, new THREE.CylinderGeometry(0.01, 0.003, R * 0.95, 8), metalMat, R * 0.42, R * 0.02, pinZ - 0.03, { rot: [0.35, 0, 1.05] });
+  addMesh(product, new THREE.BoxGeometry(R * 0.34, 0.018, 0.028), metalMat, R * 0.2, -R * 0.22, pinZ - 0.02, { rot: [0, 0.55, 0.65] });
+  addMesh(product, new THREE.BoxGeometry(R * 0.34, 0.018, 0.028), metalMat, R * 0.2, -R * 0.22, pinZ - 0.02, { rot: [0, -0.55, -0.65] });
+  stage.dataset.sheetMm = String(mm);
+  stage.dataset.artMesh = '1.0000';
+  stage.dataset.imageAspect = art.aspect.toFixed(4);
+  stage.dataset.cut = 'cover';
+  art.cut = 'cover';
 }
 function buildCard() {
   const slabW = 1.38, slabH = 2.16, slabD = 0.22 + depthOf('card');
@@ -1245,7 +1429,10 @@ function buildAcrylic() {
   art.cut = art.alphaRatio > 0.02 ? 'alpha' : 'plane';
 }
 
-const builders = { poster: buildPoster, postcard: buildPostcard, card: buildCard, sticker: buildSticker, bookmark: buildBookmark, acrylic: buildAcrylic };
+const builders = {
+  poster: buildPoster, postcard: buildPostcard, b5: buildB5, a5: buildA5, badge: buildBadge,
+  card: buildCard, sticker: buildSticker, bookmark: buildBookmark, acrylic: buildAcrylic
+};
 
 function clearProduct() {
   const geos = new Set();
@@ -1359,6 +1546,7 @@ function refocus() {
 }
 function rebuild(mode) {
   camAnim = null;
+  foilUniforms.uSolid.value = state.product === 'badge' ? 1 : 0;
   clearProduct();
   (builders[state.product] || buildPoster)();
   seat(product);
@@ -1392,7 +1580,13 @@ function applyShadow() { if (blob) blob.material.opacity = state.shadow / 100; }
 
 function syncLabels() {
   $('strengthVal').textContent = `${state.amount}%`;
-  $('thickVal').textContent = `${state.thickness} mm`;
+  const book = state.product === 'b5' || state.product === 'a5';
+  $('thickLabel').textContent = book ? '本體厚度' : '紙張厚度';
+  if (book) {
+    const mm = bookMm();
+    $('thickVal').textContent = `${mm.toFixed(1)} mm · 約 ${bookPageCount(mm)} 頁`;
+  } else $('thickVal').textContent = `${state.thickness} mm`;
+  $('badgeVal').textContent = `${state.badgeMm} mm`;
   $('edgeStyleVal').textContent = EDGE_LABEL[state.edgeStyle] || '平整';
   $('edgeVal').textContent = `${state.edgeWidth}%`;
   $('frameVal').textContent = `${state.frameWidth}%`;
@@ -1413,6 +1607,15 @@ function updateChrome() {
   $('frameBlock').querySelectorAll('select, input').forEach((el) => { el.disabled = !poster; });
   $('frameNote').hidden = poster;
   $('edgeName').textContent = state.product === 'sticker' ? '白邊' : '紙邊';
+  $('badgeBlock').hidden = state.product !== 'badge';
+  if (state.product === 'badge') $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 圓形徽章居中裁切，直徑 ${state.badgeMm} mm`;
+  else if (state.product === 'b5' || state.product === 'a5') {
+    const mm = bookMm();
+    const size = state.product === 'b5' ? '182 × 257 mm' : '148 × 210 mm';
+    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · ${size} · 約 ${bookPageCount(mm)} 頁`;
+  } else if (state.product === 'postcard') {
+    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 明信片 100 × 148 mm`;
+  }
 }
 function syncUI() {
   document.querySelectorAll('[data-product]').forEach((b) => {
@@ -1436,6 +1639,7 @@ function syncUI() {
   $('background').value = state.background;
   $('light').value = state.light;
   $('shadow').value = state.shadow;
+  $('badgeSize').value = String(state.badgeMm);
   foilUniforms.foilType.value = FOIL_INDEX[state.foil] ?? 0;
   foilUniforms.amount.value = state.amount / 100;
   syncLabels();
@@ -1458,7 +1662,7 @@ function applySnapshot(s, markMoved = true) {
 function settingsObject(artMax) {
   return {
     version: 1,
-    product: state.product, foil: state.foil, amount: state.amount, thickness: state.thickness,
+    product: state.product, foil: state.foil, amount: state.amount, thickness: state.thickness, badgeMm: state.badgeMm,
     edgeStyle: state.edgeStyle, edgeWidth: state.edgeWidth, frame: state.frame, frameWidth: state.frameWidth,
     mat: state.mat, matWidth: state.matWidth, background: state.background, light: state.light, shadow: state.shadow,
     camera: snapshotCamera(),
@@ -1501,6 +1705,7 @@ function applyState(data) {
   state.matWidth = clamp(Number(data.matWidth) || 0, 0, 22);
   state.light = clamp(Number(data.light) || DEFAULTS.light, 10, 100);
   state.shadow = clamp(Number(data.shadow) || DEFAULTS.shadow, 0, 100);
+  state.badgeMm = BADGE_SIZES.includes(Number(data.badgeMm)) ? Number(data.badgeMm) : DEFAULTS.badgeMm;
 }
 
 function setStatus(text) { $('status').textContent = text; }
@@ -1749,6 +1954,12 @@ function bind() {
     });
   }
   $('edgeStyle').addEventListener('change', (e) => { state.edgeStyle = e.target.value; syncUI(); rebuild('keep'); scheduleSave(); });
+  $('badgeSize').addEventListener('change', (e) => {
+    state.badgeMm = Number(e.target.value);
+    syncUI();
+    rebuild('fit');
+    scheduleSave();
+  });
   $('frame').addEventListener('change', (e) => { state.frame = e.target.value; syncUI(); rebuild('keep'); scheduleSave(); });
   $('mat').addEventListener('change', (e) => { state.mat = e.target.value; syncUI(); rebuild('keep'); scheduleSave(); });
   $('background').addEventListener('change', (e) => { state.background = e.target.value; applyBackground(); scheduleSave(); });
