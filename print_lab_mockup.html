@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PRINT LAB — 3D Mockup</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#191b23;--line:#30333e;--muted:#a5a8b5;--accent:#c7d0df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f2f3f7;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px}
+.brand{font-size:13px;letter-spacing:.22em;font-weight:700}.brand span{color:#9da8ba;font-weight:400}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:calc(100vh - 62px)}
+#stage{position:relative;min-height:620px;background:radial-gradient(ellipse at 50% 42%,#292d38 0%,#171922 48%,#101116 100%);overflow:hidden}
+#view{width:100%;height:100%;min-height:620px;display:block;touch-action:none}
+.hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#aeb2bf;font-size:12px;background:#11131ac9;border:1px solid #ffffff18;border-radius:30px;padding:8px 14px;white-space:nowrap;pointer-events:none}
+.side{background:var(--panel);border-left:1px solid var(--line);padding:20px;overflow:auto}
+h1{font-size:17px;margin:0 0 5px} .sub{color:var(--muted);font-size:12px;margin-bottom:22px}
+.section{border-top:1px solid var(--line);padding:17px 0}.section:first-of-type{border-top:0}
+.label{display:block;color:#d9dce5;font-size:12px;font-weight:650;margin-bottom:9px}
+select,input[type=file],button{font:inherit}select,.upload{width:100%;background:#11131a;border:1px solid #3a3d49;color:#f4f5f8;border-radius:9px;padding:11px}
+.upload{display:block;text-align:center;border-style:dashed;color:#d9deea;cursor:pointer}.upload input{display:none}
+.pills{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+button{border:1px solid #3a3d49;border-radius:9px;background:#11131a;color:#e9ebf1;padding:10px;cursor:pointer}
+button.active{border-color:#c4cedf;background:#343b49}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 5px;color:#c4c7d1;font-size:12px}
+input[type=range]{width:100%;accent-color:#c7d0df}
+.note{font-size:11px;color:#9297a6;line-height:1.6;margin-top:9px}
+#reset{width:100%;margin-top:5px;background:#dce2ec;color:#171922;border:0;font-weight:700}
+@media(max-width:800px){main{display:flex;flex-direction:column}#stage{min-height:54vh;height:54vh}#view{min-height:54vh}.side{border-left:0;border-top:1px solid var(--line);padding:18px 16px}.hint{bottom:12px;font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="brand">PRINT LAB <span>/ MOCKUP STUDIO</span></div><div style="font-size:11px;color:#9da3b2">BETA · LOCAL PREVIEW</div></header>
+<main>
+<section id="stage">
+<canvas id="view"></canvas>
+<div class="hint">拖曳旋轉 · 滾輪／雙指縮放 · 右鍵拖曳平移</div>
+</section>
+<aside class="side">
+<h1>3D 打樣工作台</h1><div class="sub">上傳圖稿，試試不同材質與外框。</div>
+<div class="section">
+<label class="label">圖稿</label>
+<label class="upload">＋ 上傳 PNG / JPG<input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div class="note" id="filename">目前使用內建示意圖。建議使用直式圖稿。</div>
+</div>
+<div class="section">
+<label class="label">商品類型</label>
+<select id="product"><option value="poster">裱框海報</option><option value="card">收藏卡</option><option value="postcard">明信片</option><option value="print">無框印刷品</option></select>
+<div class="row"><span>商品厚度</span><span id="thickVal">4 mm</span></div><input id="thickness" type="range" min="1" max="16" value="4">
+</div>
+<div class="section">
+<label class="label">銀箔材質</label>
+<div class="pills" id="foil">
+<button class="active" data-value="silver">鏡面銀箔</button><button data-value="holo">彩虹幻彩</button><button data-value="flake">碎銀紋理</button><button data-value="gold">金箔</button>
+</div>
+<div class="row"><span>金屬效果強度</span><span id="strengthVal">75%</span></div><input id="strength" type="range" min="0" max="100" value="75">
+<div class="note">目前為視覺模擬。此版本會將整張圖稿套用材質效果；局部燙箔遮罩可在下一版加入。</div>
+</div>
+<div class="section">
+<label class="label">外框</label>
+<select id="frame"><option value="black">霧黑金屬框</option><option value="silver">銀色金屬框</option><option value="gold">香檳金框</option><option value="white">純白框</option><option value="wood">深木紋框</option><option value="none">無框</option></select>
+<div class="row"><span>外框寬度</span><span id="frameVal">8%</span></div><input id="frameWidth" type="range" min="0" max="16" value="8">
+</div>
+<div class="section">
+<label class="label">展示背景</label>
+<select id="background"><option value="studio">深灰攝影棚</option><option value="light">暖白</option><option value="black">純黑</option><option value="blue">霧藍灰</option></select>
+<div class="row"><span>展示光線</span><span id="lightVal">70%</span></div><input id="light" type="range" min="10" max="100" value="70">
+</div>
+<button id="reset">重設視角與設定</button>
+<div class="note">提示：在商品上拖曳即可從不同角度觀看。此原型不會上傳或儲存你的圖稿；圖片只在目前瀏覽器頁面中使用。</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#view');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,canvas.clientWidth/canvas.clientHeight,.1,100);
+camera.position.set(0,0,6.6);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=3.2;controls.maxDistance=10;
+const ambient=new THREE.AmbientLight(0xffffff,.85);scene.add(ambient);
+const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-3,4,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0xb8c9ff,1.2);rim.position.set(4,1,-3);scene.add(rim);
+const group=new THREE.Group();scene.add(group);
+let artTexture=null, artMesh, frameGroup, backing, currentProduct='poster';
+function makeDemo(){
+ const c=document.createElement('canvas');c.width=800;c.height=1100;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,800,1100);g.addColorStop(0,'#202a3c');g.addColorStop(.55,'#8d9bad');g.addColorStop(1,'#e1d7c8');x.fillStyle=g;x.fillRect(0,0,800,1100);
+ x.fillStyle='#111722';x.beginPath();x.arc(405,420,220,0,Math.PI*2);x.fill();
+ x.fillStyle='#d8dbe0';x.beginPath();x.arc(405,420,170,0,Math.PI*2);x.fill();
+ x.fillStyle='#232b39';x.beginPath();x.arc(405,420,135,0,Math.PI*2);x.fill();
+ x.fillStyle='#f2eee5';x.font='bold 78px Georgia';x.textAlign='center';x.fillText('SILVER',400,790);
+ x.font='28px sans-serif';x.fillText('PRINT / FOIL STUDY  No. 001',400,850);
+ x.strokeStyle='#d7dce4';x.lineWidth=3;x.strokeRect(55,55,690,990);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+artTexture=makeDemo();
+function clearGroup(){while(group.children.length){const o=group.children[0];group.remove(o);o.traverse?.(n=>{n.geometry?.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}})}}
+function foilMaterial(){
+ const type=document.querySelector('#foil button.active').dataset.value;
+ const strength=+document.querySelector('#strength').value/100;
+ return new THREE.ShaderMaterial({
+  uniforms:{map:{value:artTexture},foilType:{value:({silver:0,holo:1,flake:2,gold:3})[type]},amount:{value:strength},time:{value:0}},
+  vertexShader:`varying vec2 vUv; varying vec3 vNormal; varying vec3 vView; void main(){vUv=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vNormal=normalize(normalMatrix*normal); vView=normalize(-mv.xyz); gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform sampler2D map; uniform int foilType; uniform float amount; uniform float time; varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  void main(){
+   vec4 base=texture2D(map,vUv); vec3 N=normalize(vNormal); vec3 V=normalize(vView);
+   float fres=pow(1.0-abs(dot(N,V)),2.0); float sweep=pow(max(0.0,sin(vUv.x*5.0+vUv.y*2.0+time*.35)),7.0);
+   float grain=hash(floor(vUv*vec2(190.,260.))); float fleck=smoothstep(.68,.96,grain);
+   vec3 metal=vec3(.72,.77,.84);
+   if(foilType==1){float hue=fract(vUv.x*.8+vUv.y*.35+fres*.45);metal=.55+.45*cos(6.2831*(hue+vec3(0.,.33,.67)));}
+   if(foilType==2){metal=mix(vec3(.28,.32,.39),vec3(.95,.97,1.),fleck);metal*=.72+sweep*.55;}
+   if(foilType==3){metal=vec3(1.0,.72,.32)*(.72+sweep*.5);}
+   float shine=clamp(.35+fres*.8+sweep*.8,0.,1.35);
+   vec3 foil=metal*shine;
+   vec3 result=mix(base.rgb,foil,amount*(.34+fres*.4));
+   result+=sweep*amount*.22;
+   gl_FragColor=vec4(result,base.a);
+  }`,
+  side:THREE.DoubleSide
+ });
+}
+function frameColor(){return ({black:0x17191e,silver:0xaeb6c2,gold:0xb99a62,white:0xe8e7e1,wood:0x49352a,none:0x17191e})[document.querySelector('#frame').value]}
+function build(){
+ clearGroup();
+ const product=document.querySelector('#product').value;currentProduct=product;
+ let w=product==='card'?1.75:product==='postcard'?2.35:2.65;
+ let h=product==='card'?2.45:product==='postcard'?1.65:3.65;
+ if(product==='print') {w=2.65;h=3.65}
+ const depth=+document.querySelector('#thickness').value*.006;
+ const fw=document.querySelector('#frame').value==='none'?0:+document.querySelector('#frameWidth').value/100*.55;
+ const material=foilMaterial();
+ const base=new THREE.MeshStandardMaterial({color:0xe8e6e0,roughness:.78});
+ backing=new THREE.Mesh(new THREE.BoxGeometry(w+fw*2,h+fw*2,depth+.06),new THREE.MeshStandardMaterial({color:frameColor(),metalness:.45,roughness:.38}));
+ group.add(backing);
+ const front=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);front.position.z=depth/2+.032;group.add(front);artMesh=front;
+ if(fw>0){
+  const fc=new THREE.MeshStandardMaterial({color:frameColor(),metalness:document.querySelector('#frame').value==='wood'?.05:.72,roughness:.3});
+  const bars=[
+   [w+fw*2,fw,depth+.1,0,h/2+fw/2,0],[w+fw*2,fw,depth+.1,0,-h/2-fw/2,0],
+   [fw,h,depth+.1,-w/2-fw/2,0,0],[fw,h,depth+.1,w/2+fw/2,0,0]
+  ];
+  bars.forEach(([a,b,c,x,y,z])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),fc);m.position.set(x,y,z);group.add(m)});
+ }
+ group.rotation.set(-.08,.16,0);
+}
+build();
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(canvas);
+function updateBackground(){const v=document.querySelector('#background').value;document.querySelector('#stage').style.background=({studio:'radial-gradient(ellipse at 50% 42%,#292d38,#171922 55%,#101116)',light:'radial-gradient(ellipse at 50% 40%,#f0eee9,#c9c6c0)',black:'#050507',blue:'radial-gradient(ellipse at 50% 40%,#526273,#222b38)'})[v]}
+function updateLight(){const n=+document.querySelector('#light').value/70;ambient.intensity=.85*n;key.intensity=2.2*n;rim.intensity=1.2*n}
+document.querySelectorAll('#foil button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#foil button').forEach(x=>x.classList.toggle('active',x===b));build()}));
+['product','frame','frameWidth','thickness'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{build();document.querySelector('#frameVal').textContent=document.querySelector('#frameWidth').value+'%';document.querySelector('#thickVal').textContent=document.querySelector('#thickness').value+' mm'}));
+document.querySelector('#strength').addEventListener('input',e=>{document.querySelector('#strengthVal').textContent=e.target.value+'%';build()});
+document.querySelector('#background').addEventListener('change',updateBackground);
+document.querySelector('#light').addEventListener('input',e=>{document.querySelector('#lightVal').textContent=e.target.value+'%';updateLight()});
+document.querySelector('#file').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const img=new Image();
+ img.onload=()=>{const t=new THREE.Texture(img);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;artTexture?.dispose?.();artTexture=t;document.querySelector('#filename').textContent=f.name;build();URL.revokeObjectURL(url)};
+ img.src=url;
+});
+document.querySelector('#reset').addEventListener('click',()=>{camera.position.set(0,0,6.6);controls.target.set(0,0,0);controls.update();document.querySelector('#product').value='poster';document.querySelector('#frame').value='black';document.querySelector('#frameWidth').value=8;document.querySelector('#thickness').value=4;document.querySelector('#strength').value=75;document.querySelector('#foil button[data-value="silver"]').click();build();updateBackground();updateLight()});
+function animate(t){requestAnimationFrame(animate);if(artMesh?.material?.uniforms)artMesh.material.uniforms.time.value=t*.001;controls.update();renderer.render(scene,camera)}animate();
+updateBackground();updateLight();
+</script>
+</body>
+</html>
