@@ -157,9 +157,9 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#
     </div>
     <button type="button" class="btn" id="flip">翻面</button>
     <div class="row"><span>圖稿左右</span><span id="artXVal">0</span></div>
-    <input id="artX" type="range" min="-100" max="100" value="0" aria-label="圖稿左右">
+    <input id="artX" type="range" min="-200" max="200" value="0" aria-label="圖稿左右">
     <div class="row"><span>圖稿上下</span><span id="artYVal">0</span></div>
-    <input id="artY" type="range" min="-100" max="100" value="0" aria-label="圖稿上下">
+    <input id="artY" type="range" min="-200" max="200" value="0" aria-label="圖稿上下">
     <div class="row"><span>圖稿縮放</span><span id="artScaleVal">100%</span></div>
     <input id="artScale" type="range" min="25" max="300" value="100" aria-label="圖稿縮放">
     <button type="button" class="btn" id="centerArt">置中</button>
@@ -598,7 +598,10 @@ function setupThree() {
     uCutout: { value: 0 },
     uSolid: { value: 0 },
     uArtOff: { value: new THREE.Vector2(0, 0) },
-    uArtScale: { value: 1 }
+    uArtScale: { value: 1 },
+    uFit: { value: 0 },
+    uFaceAspect: { value: 1 },
+    uImgAspect: { value: 1 }
   };
   const vert = `
     varying vec2 vUv;
@@ -620,6 +623,9 @@ function setupThree() {
     uniform float uSolid;
     uniform vec2 uArtOff;
     uniform float uArtScale;
+    uniform float uFit;
+    uniform float uFaceAspect;
+    uniform float uImgAspect;
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vV;
@@ -651,7 +657,15 @@ function setupThree() {
       return vec4(silver * m, m);
     }
     void main() {
-      vec2 mapUv = (vUv - 0.5 - uArtOff) / max(uArtScale, 0.05) + 0.5;
+      float sx = 1.0;
+      float sy = 1.0;
+      if (uFit > 0.5) {
+        if (uImgAspect > uFaceAspect) sx = uFaceAspect / max(uImgAspect, 0.001);
+        else sy = uImgAspect / max(uFaceAspect, 0.001);
+        sx *= 0.998;
+        sy *= 0.998;
+      }
+      vec2 mapUv = ((vUv - 0.5) * vec2(sx, sy) - uArtOff) / max(uArtScale, 0.05) + 0.5;
       float inside = step(0.0, mapUv.x) * step(mapUv.x, 1.0) * step(0.0, mapUv.y) * step(mapUv.y, 1.0);
       vec4 base = inside > 0.5 ? texture2D(map, mapUv) : vec4(0.0);
       float cover = inside * base.a;
@@ -1170,7 +1184,49 @@ function addArt(group, w, h, x, y, z, opts = {}) {
   const mesh = addMesh(group, new THREE.PlaneGeometry(Math.max(w, 0.001), Math.max(h, 0.001)), opts.double ? foilDouble : foilFront, x, y, z, { renderOrder: 3, cast: opts.cast !== false });
   stage.dataset.artMesh = (w / Math.max(h, 1e-6)).toFixed(4);
   stage.dataset.imageAspect = art.aspect.toFixed(4);
+  useDirect();
   return mesh;
+}
+function circleHole(x, y, r) {
+  const hole = new THREE.Path();
+  hole.absarc(x, y, r, 0, Math.PI * 2, true);
+  return hole;
+}
+function faceGeometry(w, h, radius, holes) {
+  const shape = roundedShape(w, h, radius || 0);
+  for (const hole of holes || []) shape.holes.push(hole);
+  const geo = new THREE.ShapeGeometry(shape, 12);
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
+  uv.needsUpdate = true;
+  return geo;
+}
+function addCoverArt(group, w, h, x, y, z, radius, holes) {
+  const geo = (radius > 0.0001 || (holes && holes.length))
+    ? faceGeometry(w, h, radius, holes)
+    : new THREE.PlaneGeometry(Math.max(w, 0.001), Math.max(h, 0.001));
+  foilUniforms.uCutout.value = 0;
+  const mesh = addMesh(group, geo, foilFront, x, y, z, { renderOrder: 3 });
+  stage.dataset.artMesh = (w / Math.max(h, 1e-6)).toFixed(4);
+  stage.dataset.imageAspect = art.aspect.toFixed(4);
+  useCover(w, h);
+  return mesh;
+}
+function useDirect() {
+  if (!foilUniforms) return;
+  foilUniforms.uFit.value = 0;
+  foilUniforms.uImgAspect.value = Math.max(art.aspect, 0.01);
+  foilUniforms.uFaceAspect.value = foilUniforms.uImgAspect.value;
+  stage.dataset.fit = 'direct';
+}
+function useCover(faceW, faceH) {
+  if (!foilUniforms) return;
+  foilUniforms.uFit.value = 1;
+  foilUniforms.uFaceAspect.value = faceW / Math.max(faceH, 1e-4);
+  foilUniforms.uImgAspect.value = Math.max(art.aspect, 0.01);
+  stage.dataset.fit = 'cover';
+  stage.dataset.faceAspect = foilUniforms.uFaceAspect.value.toFixed(4);
 }
 function sizeFromAspect(longSide, aspect) {
   if (aspect >= 1) return { w: longSide, h: longSide / aspect };
@@ -1228,12 +1284,11 @@ function buildPoster() {
 }
 function buildPostcard() {
   const W = 148 * MM, H = 100 * MM, depth = depthOf('postcard');
-  const rad = state.edgeStyle === 'round' ? Math.min(W, H) * 0.06 : 0.02;
-  const inset = Math.max(0.05, (state.edgeWidth / 100) * Math.min(W, H) * 0.45, rad);
-  const fit = contain(W - inset * 2, H - inset * 2, art.aspect);
+  const style = state.edgeStyle === 'square' ? 'round' : state.edgeStyle;
+  const rad = style === 'bevel' ? Math.min(W, H) * 0.02 : Math.min(W, H) * 0.045;
   const g = new THREE.Group();
-  addMesh(g, paperBody(W, H, depth, state.edgeStyle === 'square' ? 'round' : state.edgeStyle, 0.045), paperMat, 0, 0, depth / 2);
-  addArt(g, fit.w, fit.h, 0, 0, depth + 0.01, {});
+  addMesh(g, paperBody(W, H, depth, style, 0.045), paperMat, 0, 0, depth / 2);
+  addCoverArt(g, W, H, 0, 0, depth + 0.012, rad);
   addMesh(g, new THREE.PlaneGeometry(W - 0.04, H - 0.04), texMaterial(postcardBack(), 0.9), 0, 0, -0.004, { rot: [0, Math.PI, 0], cast: false });
   g.rotation.x = -0.1;
   product.add(g);
@@ -1288,8 +1343,10 @@ function buildBook(widthMm, heightMm) {
   }
   const frontZ = pageD / 2 + coverT / 2;
   addMesh(product, new THREE.BoxGeometry(W, H, coverT), paperMat, 0, 0, frontZ);
-  const fit = contain(W - overhang * 1.4, H - overhang * 1.4, art.aspect);
-  addArt(product, fit.w, fit.h, 0, 0, frontZ + coverT / 2 + 0.005, {});
+  const lip = 0.0015;
+  const artW = W - spineT + lip;
+  const artX = -(spineT - lip) / 2;
+  addCoverArt(product, artW, H, artX, 0, frontZ + coverT / 2 + 0.006, 0);
   const backZ = -(pageD / 2 + coverT / 2);
   addMesh(product, new THREE.BoxGeometry(W, H, coverT), paperMat, 0, 0, backZ);
   addMesh(product, new THREE.PlaneGeometry(W * 0.92, H * 0.92), texMaterial(bookBackCanvas(), 0.9), 0, 0, backZ - coverT / 2 - 0.004, { rot: [0, Math.PI, 0], cast: false });
@@ -1358,6 +1415,7 @@ function buildBadge() {
   const mm = BADGE_SIZES.includes(state.badgeMm) ? state.badgeMm : 58;
   const R = (mm / 2) * MM;
   foilUniforms.uCutout.value = 0;
+  useDirect();
   addMesh(product, domeGeometry(R, art.aspect), foilFront, 0, 0, 0, { renderOrder: 2 });
   addMesh(product, new THREE.TorusGeometry(R * 0.98, R * 0.09, 12, 64), metalMat, 0, 0, -R * 0.02);
   const shellD = Math.max(0.03, R * 0.18);
@@ -1439,9 +1497,8 @@ function buildBookmark() {
   const W = 0.7, H = 2.32, depth = depthOf('bookmark');
   const rad = state.edgeStyle === 'round' ? 0.08 : 0.035;
   const shape = roundedShape(W, H, rad);
-  const hole = new THREE.Path();
-  hole.absarc(0, H / 2 - 0.2, 0.055, 0, Math.PI * 2, true);
-  shape.holes.push(hole);
+  const holeY = H / 2 - 0.2;
+  shape.holes.push(circleHole(0, holeY, 0.055));
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: state.edgeStyle === 'bevel',
@@ -1452,9 +1509,7 @@ function buildBookmark() {
   });
   geo.translate(0, 0, -depth / 2);
   addMesh(product, geo, paperMat, 0, 0, depth / 2);
-  const top = H / 2 - 0.46, bottom = -H / 2 + 0.08;
-  const fit = contain(W - 0.1, top - bottom, art.aspect);
-  addArt(product, fit.w, fit.h, 0, (top + bottom) / 2, depth + 0.008, {});
+  addCoverArt(product, W, H, 0, 0, depth + 0.008, rad, [circleHole(0, holeY, 0.055)]);
   addMesh(product, new THREE.PlaneGeometry(W - 0.08, H - 0.28), texMaterial(bookmarkBack(), 0.9), 0, -0.06, -0.004, { rot: [0, Math.PI, 0], cast: false });
   const hy = H / 2 - 0.2;
   addMesh(product, new THREE.TorusGeometry(0.055, 0.012, 8, 18), metalMat, 0, hy, depth + 0.01);
@@ -1600,6 +1655,7 @@ function refocus() {
 function rebuild(mode) {
   camAnim = null;
   foilUniforms.uSolid.value = state.product === 'badge' ? 1 : 0;
+  useDirect();
   clearProduct();
   (builders[state.product] || buildPoster)();
   seat(product);
@@ -1668,9 +1724,11 @@ function updateChrome() {
   else if (state.product === 'b5' || state.product === 'a5') {
     const mm = bookMm();
     const size = state.product === 'b5' ? '182 × 257 mm' : '148 × 210 mm';
-    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · ${size} · 約 ${bookPageCount(mm)} 頁`;
+    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · ${size} · 封面滿版 · 約 ${bookPageCount(mm)} 頁`;
   } else if (state.product === 'postcard') {
-    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 明信片 100 × 148 mm`;
+    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 明信片 100 × 148 mm · 滿版`;
+  } else if (state.product === 'bookmark') {
+    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 書籤滿版`;
   }
 }
 function syncUI() {
@@ -1767,8 +1825,8 @@ function applyState(data) {
   state.light = clamp(Number(data.light) || DEFAULTS.light, 10, 100);
   state.shadow = clamp(Number(data.shadow) || DEFAULTS.shadow, 0, 100);
   state.badgeMm = BADGE_SIZES.includes(Number(data.badgeMm)) ? Number(data.badgeMm) : DEFAULTS.badgeMm;
-  state.artX = clamp(Number.isFinite(Number(data.artX)) ? Number(data.artX) : 0, -0.85, 0.85);
-  state.artY = clamp(Number.isFinite(Number(data.artY)) ? Number(data.artY) : 0, -0.85, 0.85);
+  state.artX = clamp(Number.isFinite(Number(data.artX)) ? Number(data.artX) : 0, -2, 2);
+  state.artY = clamp(Number.isFinite(Number(data.artY)) ? Number(data.artY) : 0, -2, 2);
   state.artScale = clamp(Number.isFinite(Number(data.artScale)) ? Number(data.artScale) : 1, 0.25, 3);
 }
 
@@ -1952,6 +2010,7 @@ function refreshThumbs() {
     for (const id of PRODUCTS) {
       state.product = id;
       try {
+        useDirect();
         clearProduct();
         builders[id]();
         seat(product);
@@ -2004,9 +2063,16 @@ function applyArtPlacement() {
   foilUniforms.uArtScale.value = state.artScale;
 }
 function clampArt() {
-  state.artX = clamp(state.artX, -0.85, 0.85);
-  state.artY = clamp(state.artY, -0.85, 0.85);
+  state.artX = clamp(state.artX, -2, 2);
+  state.artY = clamp(state.artY, -2, 2);
   state.artScale = clamp(state.artScale, 0.25, 3);
+}
+function artSpan() {
+  if (!foilUniforms || foilUniforms.uFit.value < 0.5) return { x: 0.9, y: 0.9 };
+  const face = Math.max(foilUniforms.uFaceAspect.value, 0.001);
+  const img = Math.max(foilUniforms.uImgAspect.value, 0.001);
+  if (img > face) return { x: 0.9 * (face / img), y: 0.9 };
+  return { x: 0.9, y: 0.9 * (img / face) };
 }
 function syncArtControls() {
   $('artX').value = String(Math.round(state.artX * 100));
@@ -2042,7 +2108,13 @@ function bind() {
   $('products').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-product]');
     if (!btn) return;
-    state.product = btn.dataset.product;
+    const next = btn.dataset.product;
+    if (next !== state.product && ['postcard', 'b5', 'a5', 'bookmark'].includes(next)) {
+      state.artX = 0;
+      state.artY = 0;
+      state.artScale = 1;
+    }
+    state.product = next;
     currentView = 'threequarter';
     syncUI();
     rebuild('fit');
@@ -2151,8 +2223,9 @@ function bind() {
     const prev = artPointers.get(e.pointerId);
     const rect = canvas.getBoundingClientRect();
     if (artPointers.size < 2) {
-      state.artX += (e.clientX - prev.x) / Math.max(1, rect.width) * 0.9;
-      state.artY -= (e.clientY - prev.y) / Math.max(1, rect.height) * 0.9;
+      const span = artSpan();
+      state.artX += (e.clientX - prev.x) / Math.max(1, rect.width) * span.x;
+      state.artY -= (e.clientY - prev.y) / Math.max(1, rect.height) * span.y;
     }
     prev.x = e.clientX;
     prev.y = e.clientY;
@@ -2193,6 +2266,10 @@ async function loadUpload(file) {
   try {
     const c = await fileToCanvas(file);
     setArt(c, file.name, false);
+    state.artX = 0;
+    state.artY = 0;
+    state.artScale = 1;
+    syncArtControls();
     currentView = 'threequarter';
     userMoved = false;
     rebuild('fit');
