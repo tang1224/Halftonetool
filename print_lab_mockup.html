@@ -78,6 +78,10 @@ select{width:100%;min-height:44px;margin-top:8px;padding:0 10px;border-radius:10
 .actions{display:flex;flex-direction:column}
 #frameBlock.off{opacity:.45}
 .fine{margin-top:8px}
+.note.warn{color:#ffb4b0}
+.check{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px;font-size:14px}
+.check input{width:20px;height:20px;accent-color:#e6e6ee}
+.btn:disabled{opacity:.4;cursor:default}
 #status{min-height:1.2em;margin-top:8px}
 footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#8e8e98;font-size:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -116,6 +120,12 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#
     <input id="file" type="file" accept="image/*">
   </label>
   <p class="note" id="filename">目前是內建示意圖。PNG 透明處會露出紙色；貼紙會沿著輪廓裁切。</p>
+  <label class="upload">＋ 上傳白墨範圍
+    <input id="maskFile" type="file" accept="image/png,image/jpeg,image/*">
+  </label>
+  <p class="note" id="maskNote">請先上傳原圖。白墨圖必須與原圖完全相同尺寸，位置才會對齊。</p>
+  <label class="check"><input id="invertMask" type="checkbox">反轉範圍</label>
+  <button type="button" class="btn" id="clearMask" disabled>清除白墨</button>
 
   <section class="block">
     <h2>01 — 商品選擇</h2>
@@ -129,13 +139,13 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#
       <button type="button" class="pcard" data-product="card" aria-pressed="false"><span class="thumb"><img alt="收藏卡" data-thumb="card"></span><span class="name">收藏卡</span></button>
       <button type="button" class="pcard" data-product="sticker" aria-pressed="false"><span class="thumb"><img alt="貼紙" data-thumb="sticker"></span><span class="name">貼紙</span></button>
       <button type="button" class="pcard" data-product="bookmark" aria-pressed="false"><span class="thumb"><img alt="書籤" data-thumb="bookmark"></span><span class="name">書籤</span></button>
-      <button type="button" class="pcard" data-product="acrylic" aria-pressed="false"><span class="thumb"><img alt="壓克力展示" data-thumb="acrylic"></span><span class="name">壓克力展示</span></button>
+      <button type="button" class="pcard" data-product="acrylic" aria-pressed="false"><span class="thumb"><img alt="壓克力磚" data-thumb="acrylic"></span><span class="name">壓克力磚</span></button>
     </div>
   </section>
 
   <section class="block">
     <h2>02 — 材質實驗室</h2>
-    <p class="lede">同一張圖稿，切換四種箔面。</p>
+    <p class="lede">全版箔面之外，也可以用白墨範圍做局部燙金、雷射或透光膜。</p>
     <div class="grid2" id="foils">
       <button type="button" class="mcard on" data-foil="silver" aria-pressed="true"><span class="thumb"><img alt="鏡面銀箔" data-swatch="silver"></span><span class="name">鏡面銀箔</span></button>
       <button type="button" class="mcard" data-foil="holo" aria-pressed="false"><span class="thumb"><img alt="幻彩銀箔" data-swatch="holo"></span><span class="name">幻彩銀箔</span></button>
@@ -144,6 +154,24 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#
     </div>
     <div class="row"><span>金屬效果強度</span><span id="strengthVal">85%</span></div>
     <input id="strength" type="range" min="0" max="100" value="85" aria-label="金屬效果強度">
+    <div class="row"><span>印刷用紙</span><span></span></div>
+    <select id="paper" aria-label="印刷用紙">
+      <option value="gloss">銅版紙（亮面）</option>
+      <option value="matte">雪銅紙（霧面）</option>
+      <option value="bond">道林紙（模造紙）</option>
+      <option value="art">美術紙（水彩紋）</option>
+      <option value="pearl">星幻紙（珠光）</option>
+    </select>
+    <div class="row"><span>局部加工</span><span></span></div>
+    <select id="spot" aria-label="局部加工">
+      <option value="none">無</option>
+      <option value="gold">燙金</option>
+      <option value="silver">燙銀</option>
+      <option value="star">燙星星雷射</option>
+      <option value="heart">燙愛心雷射</option>
+      <option value="gloss">上透光膜</option>
+    </select>
+    <p class="fine" id="spotNote">加工只出現在白墨範圍內，並跟著圖稿移動、縮放。</p>
   </section>
 
   <section class="block">
@@ -165,6 +193,14 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);color:#
     <button type="button" class="btn" id="centerArt">置中</button>
     <div class="row"><span id="thickLabel">紙張厚度</span><span id="thickVal">6 mm</span></div>
     <input id="thickness" type="range" min="1" max="16" value="6" aria-label="紙張厚度">
+    <div id="acrylicBlock" hidden>
+      <div class="row"><span>壓克力白墨</span><span></span></div>
+      <select id="acrylicInk" aria-label="壓克力白墨">
+        <option value="clear">無白墨（透光玻璃）</option>
+        <option value="solid">全版白墨（不透光）</option>
+      </select>
+      <p class="fine" id="acrylicNote">沒有白墨時，顏色會像透光玻璃；全版白墨則整張不透光。</p>
+    </div>
     <div id="badgeBlock" hidden>
       <div class="row"><span>徽章直徑</span><span id="badgeVal">58 mm</span></div>
       <select id="badgeSize" aria-label="徽章直徑">
@@ -266,6 +302,17 @@ const canvas = $('view');
 const PRODUCTS = ['poster', 'postcard', 'b5', 'a5', 'badge', 'card', 'sticker', 'bookmark', 'acrylic'];
 const FOILS = ['silver', 'holo', 'flake', 'gold'];
 const FOIL_INDEX = { silver: 0, holo: 1, flake: 2, gold: 3 };
+const PAPERS = ['gloss', 'matte', 'bond', 'art', 'pearl'];
+const SPOTS = ['none', 'gold', 'silver', 'star', 'heart', 'gloss'];
+const SPOT_INDEX = { none: 0, gold: 1, silver: 2, star: 3, heart: 4, gloss: 5 };
+const INKS = ['clear', 'solid'];
+const PAPER_STOCKS = {
+  gloss: { color: 0xf7f7f4, roughness: 0.3, metalness: 0.06, bump: 0.06, repeat: 26, tooth: 0.05, sheen: 0.72, pearl: 0, grain: 1.4, tone: [0.99, 0.99, 0.98] },
+  matte: { color: 0xf3f2ee, roughness: 0.82, metalness: 0, bump: 0.16, repeat: 32, tooth: 0.14, sheen: 0.12, pearl: 0, grain: 1.1, tone: [0.97, 0.96, 0.94] },
+  bond: { color: 0xf1eadc, roughness: 0.9, metalness: 0, bump: 0.32, repeat: 14, tooth: 0.28, sheen: 0.04, pearl: 0, grain: 0.55, tone: [0.98, 0.93, 0.82] },
+  art: { color: 0xf4ecda, roughness: 0.96, metalness: 0, bump: 0.62, repeat: 5.5, tooth: 0.42, sheen: 0.02, pearl: 0, grain: 0.28, tone: [0.99, 0.91, 0.76] },
+  pearl: { color: 0xf4f1f8, roughness: 0.4, metalness: 0.24, bump: 0.1, repeat: 18, tooth: 0.08, sheen: 0.48, pearl: 1, grain: 1.2, tone: [0.96, 0.95, 1] }
+};
 const FRAMES = ['black', 'silver', 'gold', 'white', 'wood', 'none'];
 const MATS = ['cream', 'white', 'gray', 'black', 'wine', 'none'];
 const EDGES = ['square', 'round', 'bevel'];
@@ -291,15 +338,18 @@ const VIEWS = {
 const DEFAULTS = {
   product: 'poster', foil: 'silver', amount: 85, thickness: 6, edgeStyle: 'square', edgeWidth: 6,
   frame: 'black', frameWidth: 13, mat: 'cream', matWidth: 10, background: 'studio', light: 74, shadow: 58,
-  badgeMm: 58, artX: 0, artY: 0, artScale: 1
+  badgeMm: 58, artX: 0, artY: 0, artScale: 1,
+  paper: 'gloss', spot: 'none', invertMask: false, acrylicInk: 'clear'
 };
 const STORE_KEY = 'rispapafu-print-lab-v1';
 
 const state = { ...DEFAULTS };
-const art = { texture: null, canvas: null, width: 1, height: 1, aspect: 1, alphaRatio: 0, name: '內建示意圖', isDemo: true, storedURL: null, cut: 'plane' };
+const art = { texture: null, canvas: null, width: 1, height: 1, srcW: 1, srcH: 1, aspect: 1, alphaRatio: 0, name: '內建示意圖', isDemo: true, storedURL: null, cut: 'plane' };
+const mask = { texture: null, width: 0, height: 0, srcW: 0, srcH: 0, name: '', mode: 'none', storedURL: null };
+let maskError = '';
 let renderer, scene, camera, controls, product, blob, floor, thumbCam, thumbRT;
 let key, fill, rim, hemi, keyTarget;
-let foilFront, foilDouble, foilUniforms;
+let foilFront, foilDouble, foilAcrylicFront, foilAcrylicBack, foilUniforms, paperGrain;
 let paperMat, woodMat, clearMat, metalMat, silverMat, goldMat, blackMat, whiteMat, tasselMat, darkMat;
 const frameMats = {};
 let currentView = 'threequarter';
@@ -601,7 +651,19 @@ function setupThree() {
     uArtScale: { value: 1 },
     uFit: { value: 0 },
     uFaceAspect: { value: 1 },
-    uImgAspect: { value: 1 }
+    uImgAspect: { value: 1 },
+    uMask: { value: null },
+    uHasMask: { value: 0 },
+    uInvert: { value: 0 },
+    uSpot: { value: 0 },
+    uAcrylic: { value: 0 },
+    uWhiteAll: { value: 0 },
+    uPaperOn: { value: 1 },
+    uPaper: { value: new THREE.Vector3(0.99, 0.99, 0.98) },
+    uTooth: { value: 0.05 },
+    uSheen: { value: 0.72 },
+    uPearl: { value: 0 },
+    uGrain: { value: 1.4 }
   };
   const vert = `
     varying vec2 vUv;
@@ -626,6 +688,18 @@ function setupThree() {
     uniform float uFit;
     uniform float uFaceAspect;
     uniform float uImgAspect;
+    uniform sampler2D uMask;
+    uniform float uHasMask;
+    uniform float uInvert;
+    uniform float uSpot;
+    uniform float uAcrylic;
+    uniform float uWhiteAll;
+    uniform float uPaperOn;
+    uniform vec3 uPaper;
+    uniform float uTooth;
+    uniform float uSheen;
+    uniform float uPearl;
+    uniform float uGrain;
     varying vec2 vUv;
     varying vec3 vN;
     varying vec3 vV;
@@ -655,6 +729,21 @@ function setupThree() {
       vec3 silver = mix(vec3(0.28, 0.30, 0.34), vec3(0.86, 0.89, 0.93), tone);
       silver += vec3(1.15) * spec;
       return vec4(silver * m, m);
+    }
+    float starCov(vec2 cell) {
+      vec2 p = abs(cell - 0.5);
+      float beam = step(p.x, 0.04) * step(p.y, 0.3) + step(p.y, 0.04) * step(p.x, 0.3);
+      float spark = step(abs(p.x - p.y), 0.03) * step(p.x + p.y, 0.34);
+      return clamp(beam + spark, 0.0, 1.0);
+    }
+    float heartCov(vec2 cell) {
+      vec2 p = (cell - 0.5) * vec2(2.35, 2.15);
+      p.y = -p.y - 0.15;
+      float x = p.x;
+      float y = p.y;
+      float a = x * x + y * y - 1.0;
+      float v = a * a * a - x * x * y * y * y;
+      return 1.0 - smoothstep(-0.2, 0.08, v);
     }
     void main() {
       float sx = 1.0;
@@ -705,15 +794,90 @@ function setupThree() {
         foil += vec3(1.0, 0.9, 0.55) * sheen * 0.85;
         foil *= shade;
       }
+      float cov = 0.0;
+      if (uHasMask > 0.5 && inside > 0.5) {
+        cov = texture2D(uMask, mapUv).r;
+        if (uInvert > 0.5) cov = 1.0 - cov;
+      }
       float a = clamp(amount, 0.0, 1.0);
-      vec3 result = mix(base.rgb, foil, a);
       float fres = pow(1.0 - abs(dot(N, V)), 2.4);
+      vec3 result = base.rgb;
+      if (uAcrylic < 0.5) result = mix(base.rgb, foil, a);
       vec3 rimCol = foilType >= 2.5 ? vec3(1.0, 0.8, 0.42) : vec3(0.86, 0.9, 1.0);
       float fresAmt = (foilType >= 1.5 && foilType < 2.5) ? 0.06 : 0.32;
-      result += rimCol * fres * a * fresAmt;
+      if (uAcrylic < 0.5) result += rimCol * fres * a * fresAmt;
       result *= 0.58 + uLight * 0.7;
+      if (uPaperOn > 0.5) {
+        float g1 = noise(mapUv * (8.0 + uGrain * 24.0));
+        float g2 = noise(vUv * (2.2 + uGrain * 3.0));
+        float fiber = g1 * 0.72 + g2 * 0.28;
+        result *= mix(vec3(1.0), uPaper, 0.16 + uTooth * 0.55);
+        result *= 0.9 + fiber * (0.08 + uTooth * 0.28);
+        float sheenPow = mix(70.0, 9.0, clamp(uSheen, 0.0, 1.0));
+        float sheen = pow(clamp(dot(R, normalize(vec3(-0.2, 0.74, 0.64))), 0.0, 1.0), sheenPow);
+        result += vec3(1.0) * sheen * uSheen * 0.55;
+        result += vec3(1.0) * pow(1.0 - abs(dot(N, V)), 2.2) * uSheen * 0.28;
+        if (uPearl > 0.5) {
+          float hue = fract(mapUv.x * 1.4 + mapUv.y * 0.55 + R.x * 0.9 + R.y * 0.35);
+          vec3 pearl = 0.68 + 0.32 * cos(6.2831853 * (hue + vec3(0.0, 0.22, 0.5)));
+          result = mix(result, result * pearl + pearl * 0.16, 0.62);
+        }
+      }
+      if (uSpot > 0.5 && cov > 0.4) {
+        vec3 spotColor = result;
+        float spotMix = 0.94;
+        float expose = 0.58 + uLight * 0.7;
+        if (uSpot < 1.5) {
+          float blot = noise(mapUv * 7.0);
+          spotColor = mix(vec3(0.46, 0.22, 0.04), vec3(1.0, 0.8, 0.3), blot * 0.7 + shade * 0.3);
+          spotColor += vec3(1.0, 0.9, 0.55) * pow(clamp(dot(R, normalize(vec3(0.15, 0.78, 0.6))), 0.0, 1.0), 12.0);
+          spotColor *= expose;
+        } else if (uSpot < 2.5) {
+          float sweep = smoothstep(0.15, 0.85, sin((mapUv.x * 2.2 + mapUv.y * 3.4) * 6.2831853 + R.y * 2.0) * 0.5 + 0.5);
+          spotColor = mix(vec3(0.58, 0.62, 0.68), vec3(0.97, 0.98, 1.0), sweep * 0.75 + shade * 0.25);
+          spotColor += vec3(1.0) * pow(clamp(dot(R, normalize(vec3(-0.25, 0.78, 0.57))), 0.0, 1.0), 10.0) * 1.2;
+          spotColor *= expose;
+        } else if (uSpot < 3.5) {
+          vec2 gv = mapUv * 46.0 + vec2(R.x, R.y) * 2.2;
+          float star = starCov(fract(gv));
+          float hue = fract(mapUv.y * 1.7 + R.x * 0.8 + R.y * 0.5);
+          vec3 rb = 0.55 + 0.45 * cos(6.2831853 * (hue + vec3(0.0, 0.33, 0.67)));
+          spotColor = rb * (0.4 + shade * 0.5) + vec3(1.0) * star * 1.15;
+          spotColor *= expose;
+        } else if (uSpot < 4.5) {
+          vec2 gv = mapUv * 24.0 + vec2(R.y, -R.x) * 1.5;
+          float heart = heartCov(fract(gv));
+          float hue = fract(mapUv.x * 1.15 + R.x * 0.65 + R.y * 0.28);
+          vec3 rb = 0.55 + 0.45 * cos(6.2831853 * (hue + vec3(0.04, 0.36, 0.68)));
+          spotColor = rb * (0.38 + shade * 0.5) + vec3(1.0) * heart;
+          spotColor *= expose;
+        } else {
+          float spec = pow(clamp(dot(R, normalize(vec3(-0.12, 0.86, 0.5))), 0.0, 1.0), 28.0);
+          float band = pow(clamp(dot(R, normalize(vec3(0.52, 0.12, 0.84))), 0.0, 1.0), 4.5);
+          spotColor = result + vec3(1.05) * spec * 1.2 + vec3(0.9, 0.95, 1.0) * band * 0.4;
+          spotColor += vec3(0.82, 0.9, 1.0) * fres * 0.25;
+          spotMix = 1.0;
+        }
+        result = mix(result, spotColor, smoothstep(0.4, 0.58, cov) * spotMix);
+      }
       vec3 paper = vec3(0.93, 0.91, 0.87);
-      if (uSolid > 0.5) {
+      if (uAcrylic > 0.5) {
+        float ink = uHasMask > 0.5 ? cov : uWhiteAll;
+        if (cover < 0.045) discard;
+#ifdef BACK_PRINT
+        if (ink > 0.5) {
+          gl_FragColor = vec4(0.97, 0.97, 0.95, 1.0);
+          return;
+        }
+#endif
+        if (ink > 0.5) {
+          gl_FragColor = vec4(result, 1.0);
+        } else {
+          vec3 glass = base.rgb * (1.65 + luma * 0.9);
+          glass *= 0.75 + uLight * 0.55;
+          gl_FragColor = vec4(glass, 0.48 + cover * 0.1);
+        }
+      } else if (uSolid > 0.5) {
         gl_FragColor = vec4(mix(paper, result, cover), 1.0);
       } else {
         if (uCutout > 0.5 && cover < 0.05) discard;
@@ -723,6 +887,20 @@ function setupThree() {
   const params = { uniforms: foilUniforms, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: true, toneMapped: false };
   foilFront = new THREE.ShaderMaterial({ ...params, side: THREE.FrontSide });
   foilDouble = new THREE.ShaderMaterial({ ...params, side: THREE.DoubleSide });
+  foilAcrylicFront = new THREE.ShaderMaterial({ ...params, side: THREE.FrontSide, depthWrite: false });
+  foilAcrylicBack = new THREE.ShaderMaterial({ ...params, side: THREE.BackSide, depthWrite: false, defines: { BACK_PRINT: 1 } });
+  const blank = document.createElement('canvas');
+  blank.width = blank.height = 2;
+  blank.getContext('2d').fillRect(0, 0, 2, 2);
+  const blankTex = new THREE.CanvasTexture(blank);
+  blankTex.colorSpace = THREE.NoColorSpace;
+  blankTex.flipY = true;
+  foilUniforms.uMask.value = blankTex;
+  paperGrain = new THREE.CanvasTexture(paperGrainCanvas());
+  paperGrain.wrapS = paperGrain.wrapT = THREE.RepeatWrapping;
+  paperGrain.colorSpace = THREE.NoColorSpace;
+  paperMat.bumpMap = paperGrain;
+  paperMat.bumpScale = 0.06;
 
   product = new THREE.Group();
   scene.add(product);
@@ -748,6 +926,31 @@ function setupThree() {
   }).observe(stage);
 }
 
+function paperGrainCanvas() {
+  const s = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+  const img = g.createImageData(s, s);
+  const rand = (x, y) => {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  for (let y = 0; y < s; y++) {
+    for (let x = 0; x < s; x++) {
+      const fine = rand(x, y);
+      const fiber = rand(Math.floor(x / 3) + y * 0.15, Math.floor(y / 9));
+      const mott = rand(Math.floor(x / 16), Math.floor(y / 16));
+      const v = fine * 0.45 + fiber * 0.35 + mott * 0.2;
+      const b = Math.max(0, Math.min(255, Math.round(v * 255)));
+      const i = (y * s + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = b;
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
 function floorCanvas() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -845,6 +1048,8 @@ function setArt(source, name, isDemo) {
   art.width = source.width;
   art.height = source.height;
   art.aspect = source.width / Math.max(1, source.height);
+  art.srcW = source._srcW || source.width;
+  art.srcH = source._srcH || source.height;
   art.alphaRatio = sampleAlpha(source);
   art.name = name || '圖稿';
   art.isDemo = !!isDemo;
@@ -852,6 +1057,12 @@ function setArt(source, name, isDemo) {
   art.storedURL = isDemo ? null : makeStoredURL(source, 768);
   foilUniforms.map.value = tex;
   stage.dataset.imageAspect = art.aspect.toFixed(4);
+  if (mask.texture && (mask.srcW !== art.srcW || mask.srcH !== art.srcH)) {
+    const prev = `${mask.srcW}×${mask.srcH}`;
+    clearMask(false);
+    maskError = `已清除白墨：新原圖為 ${art.srcW}×${art.srcH}，與白墨圖 ${prev} 尺寸不同。`;
+    setStatus(maskError);
+  }
 }
 async function fileToCanvas(file) {
   let source;
@@ -866,15 +1077,142 @@ async function fileToCanvas(file) {
       img.src = url;
     });
   }
+  const srcW = source.width, srcH = source.height;
   const cap = textureCap();
-  const scale = Math.min(1, cap / Math.max(source.width, source.height));
-  const w = Math.max(1, Math.round(source.width * scale));
-  const h = Math.max(1, Math.round(source.height * scale));
+  const scale = Math.min(1, cap / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
+  c._srcW = srcW;
+  c._srcH = srcH;
   c.getContext('2d', { willReadFrequently: true }).drawImage(source, 0, 0, w, h);
   if (source.close) source.close();
   return c;
+}
+function bakeCoverage(source) {
+  const c = document.createElement('canvas');
+  c.width = source.width;
+  c.height = source.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(source, 0, 0);
+  const img = g.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  const step = Math.max(1, Math.floor((c.width * c.height) / 40000));
+  let clear = 0, n = 0;
+  for (let p = 0; p < d.length; p += 4 * step) {
+    n++;
+    if (d[p + 3] < 250) clear++;
+  }
+  const useAlpha = n > 0 && clear / n > 0.015;
+  const out = g.createImageData(c.width, c.height);
+  for (let i = 0; i < d.length; i += 4) {
+    const cov = useAlpha ? d[i + 3] : Math.round(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+    out.data[i] = out.data[i + 1] = out.data[i + 2] = cov;
+    out.data[i + 3] = 255;
+  }
+  g.putImageData(out, 0, 0);
+  return { canvas: c, mode: useAlpha ? 'alpha' : 'luma' };
+}
+function clearMask(note = true) {
+  if (mask.texture) mask.texture.dispose();
+  mask.texture = null;
+  mask.canvas = null;
+  mask.width = 0;
+  mask.height = 0;
+  mask.srcW = 0;
+  mask.srcH = 0;
+  mask.name = '';
+  mask.mode = 'none';
+  mask.storedURL = null;
+  if (foilUniforms) foilUniforms.uHasMask.value = 0;
+  stage.dataset.mask = 'none';
+  if (note) maskError = '';
+  syncMaskNote();
+}
+function applyMaskCanvas(canvas, name, srcW, srcH) {
+  const baked = bakeCoverage(canvas);
+  const tex = new THREE.CanvasTexture(baked.canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.flipY = true;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  tex.needsUpdate = true;
+  if (mask.texture) mask.texture.dispose();
+  mask.texture = tex;
+  mask.canvas = baked.canvas;
+  mask.width = baked.canvas.width;
+  mask.height = baked.canvas.height;
+  mask.srcW = srcW;
+  mask.srcH = srcH;
+  mask.name = name || '白墨';
+  mask.mode = baked.mode;
+  mask.storedURL = makeStoredURL(baked.canvas, 768);
+  foilUniforms.uMask.value = tex;
+  foilUniforms.uHasMask.value = 1;
+  maskError = '';
+  stage.dataset.mask = mask.mode;
+  syncMaskNote();
+}
+function syncMaskNote() {
+  const el = $('maskNote');
+  if (!el) return;
+  if (maskError) {
+    el.textContent = maskError;
+    el.classList.add('warn');
+  } else {
+    el.classList.remove('warn');
+    if (!mask.texture) {
+      el.textContent = art.isDemo
+        ? '請先上傳原圖。白墨圖必須與原圖完全相同尺寸。'
+        : `原圖 ${art.srcW}×${art.srcH}。請上傳相同尺寸的白墨範圍。透明圖以透明度決定範圍，黑白圖以亮度決定範圍。`;
+    } else {
+      const kind = mask.mode === 'alpha' ? '透明遮罩' : '黑白亮度';
+      el.textContent = `已對位 ${mask.srcW}×${mask.srcH}（${kind}）${state.invertMask ? ' · 已反轉' : ''}。局部加工跟著圖稿移動。`;
+    }
+  }
+  const clearBtn = $('clearMask');
+  if (clearBtn) clearBtn.disabled = !mask.texture;
+  const ink = $('acrylicInk');
+  const acrylicNote = $('acrylicNote');
+  if (ink) ink.disabled = !!mask.texture;
+  if (acrylicNote) {
+    acrylicNote.textContent = mask.texture
+      ? '已依白墨範圍：有白墨的地方不透光，沒有白墨的顏色呈透光玻璃。'
+      : '沒有白墨時，顏色會像透光玻璃；全版白墨則整張不透光。';
+  }
+}
+function applyFinish() {
+  if (!foilUniforms) return;
+  foilUniforms.uSpot.value = SPOT_INDEX[state.spot] || 0;
+  foilUniforms.uInvert.value = state.invertMask ? 1 : 0;
+  foilUniforms.uWhiteAll.value = state.acrylicInk === 'solid' ? 1 : 0;
+  foilUniforms.uHasMask.value = mask.texture ? 1 : 0;
+  stage.dataset.spot = state.spot;
+  stage.dataset.paper = state.paper;
+  stage.dataset.invert = state.invertMask ? '1' : '0';
+  stage.dataset.acrylicInk = state.acrylicInk;
+  stage.dataset.mask = mask.texture ? mask.mode : 'none';
+  applySurfaceFlags();
+}
+function applySurfaceFlags() {
+  if (!foilUniforms) return;
+  const id = state.product;
+  const paper = id === 'poster' || id === 'postcard' || id === 'b5' || id === 'a5' || id === 'card' || id === 'bookmark' || id === 'sticker';
+  foilUniforms.uPaperOn.value = paper ? 1 : 0;
+  foilUniforms.uAcrylic.value = id === 'acrylic' ? 1 : 0;
+  const stock = PAPER_STOCKS[state.paper] || PAPER_STOCKS.gloss;
+  foilUniforms.uPaper.value.set(stock.tone[0], stock.tone[1], stock.tone[2]);
+  foilUniforms.uTooth.value = stock.tooth;
+  foilUniforms.uSheen.value = stock.sheen;
+  foilUniforms.uPearl.value = stock.pearl;
+  foilUniforms.uGrain.value = stock.grain;
+  if (paperMat) {
+    paperMat.color.setHex(stock.color);
+    paperMat.roughness = stock.roughness;
+    paperMat.metalness = stock.metalness;
+    paperMat.bumpScale = stock.bump;
+    if (paperGrain) paperGrain.repeat.set(stock.repeat, stock.repeat);
+  }
 }
 function loadImage(url) {
   return new Promise((resolve, reject) => {
@@ -1181,7 +1519,8 @@ function addBars(group, w, h, t, depth, y, z, material) {
 }
 function addArt(group, w, h, x, y, z, opts = {}) {
   foilUniforms.uCutout.value = opts.cutout ? 1 : 0;
-  const mesh = addMesh(group, new THREE.PlaneGeometry(Math.max(w, 0.001), Math.max(h, 0.001)), opts.double ? foilDouble : foilFront, x, y, z, { renderOrder: 3, cast: opts.cast !== false });
+  const mat = opts.acrylic ? (opts.back ? foilAcrylicBack : foilAcrylicFront) : (opts.double ? foilDouble : foilFront);
+  const mesh = addMesh(group, new THREE.PlaneGeometry(Math.max(w, 0.001), Math.max(h, 0.001)), mat, x, y, z, { renderOrder: 3, cast: opts.cast !== false });
   stage.dataset.artMesh = (w / Math.max(h, 1e-6)).toFixed(4);
   stage.dataset.imageAspect = art.aspect.toFixed(4);
   useDirect();
@@ -1241,7 +1580,7 @@ function depthOf(kind) {
   const t = clamp(state.thickness, 1, 16) / 16;
   const table = {
     poster: [0.03, 0.34], postcard: [0.012, 0.1], card: [0.012, 0.05],
-    sticker: [0.01, 0.07], bookmark: [0.016, 0.12], acrylic: [0.04, 0.2]
+    sticker: [0.01, 0.07], bookmark: [0.016, 0.12], acrylic: [0.22, 0.62]
   };
   const [a, b] = table[kind];
   return a + (b - a) * t;
@@ -1521,13 +1860,30 @@ function buildBookmark() {
 }
 function buildAcrylic() {
   const { w: artW, h: artH } = sizeFromAspect(2.35, art.aspect);
-  const bleed = Math.max(0.09, (state.edgeWidth / 100) * Math.min(artW, artH) * 0.85);
+  const bleed = Math.max(0.12, (state.edgeWidth / 100) * Math.min(artW, artH) * 0.85);
   const pw = artW + bleed * 2, ph = artH + bleed * 2, depth = depthOf('acrylic');
   const style = state.edgeStyle === 'square' ? 'round' : state.edgeStyle;
   const panel = new THREE.Group();
   clearMat.thickness = depth;
-  addMesh(panel, paperBody(pw, ph, depth, style, 0.06), clearMat, 0, ph / 2, 0, { cast: false });
-  addArt(panel, artW, artH, 0, ph / 2, depth / 2 + 0.008, { cutout: true, double: true, cast: false });
+  clearMat.roughness = 0.04;
+  clearMat.transmission = 1;
+  clearMat.ior = 1.49;
+  clearMat.transparent = true;
+  const rad = style === 'bevel' ? Math.min(pw, ph) * 0.02 : Math.min(pw, ph) * 0.045;
+  const bevelT = Math.min(0.028, depth * 0.08);
+  const body = new THREE.ExtrudeGeometry(roundedShape(pw, ph, rad), {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: bevelT,
+    bevelSize: Math.min(pw, ph) * 0.014,
+    bevelSegments: 3,
+    curveSegments: 10
+  });
+  body.translate(0, 0, -depth / 2);
+  addMesh(panel, body, clearMat, 0, ph / 2, 0, { cast: false, renderOrder: 1 });
+  const faceZ = depth / 2 + bevelT + 0.03;
+  addArt(panel, artW, artH, 0, ph / 2, faceZ, { acrylic: true, cast: false });
+  addArt(panel, artW, artH, 0, ph / 2, -faceZ, { acrylic: true, back: true, cast: false });
   panel.rotation.x = -0.16;
   const baseW = Math.max(pw * 0.62, 1.2), baseH = 0.18, baseD = 0.72;
   addMesh(product, new THREE.BoxGeometry(baseW, baseH, baseD), woodMat, 0, baseH / 2, 0.08);
@@ -1663,6 +2019,7 @@ function rebuild(mode) {
   placeLight(frame.center);
   placeBlob();
   updateChrome();
+  applySurfaceFlags();
   stage.dataset.product = state.product;
   stage.dataset.cut = art.cut;
   if (mode === 'fit') fitView(currentView || 'threequarter', false);
@@ -1694,6 +2051,9 @@ function syncLabels() {
   if (book) {
     const mm = bookMm();
     $('thickVal').textContent = `${mm.toFixed(1)} mm · 約 ${bookPageCount(mm)} 頁`;
+  } else if (state.product === 'acrylic') {
+    $('thickLabel').textContent = '磚體厚度';
+    $('thickVal').textContent = `${state.thickness}`;
   } else $('thickVal').textContent = `${state.thickness} mm`;
   $('badgeVal').textContent = `${state.badgeMm} mm`;
   $('artXVal').textContent = `${Math.round(state.artX * 100)}`;
@@ -1729,7 +2089,12 @@ function updateChrome() {
     $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 明信片 100 × 148 mm · 滿版`;
   } else if (state.product === 'bookmark') {
     $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 書籤滿版`;
+  } else if (state.product === 'acrylic') {
+    const ink = mask.texture ? '依白墨區分透光' : (state.acrylicInk === 'solid' ? '全版白墨不透光' : '無白墨透光玻璃');
+    $('filename').textContent = `${art.name} · ${art.width} × ${art.height} · 壓克力磚 · ${ink}`;
   }
+  $('acrylicBlock').hidden = state.product !== 'acrylic';
+  syncMaskNote();
 }
 function syncUI() {
   document.querySelectorAll('[data-product]').forEach((b) => {
@@ -1757,9 +2122,14 @@ function syncUI() {
   $('artX').value = String(Math.round(state.artX * 100));
   $('artY').value = String(Math.round(state.artY * 100));
   $('artScale').value = String(Math.round(state.artScale * 100));
+  $('paper').value = state.paper;
+  $('spot').value = state.spot;
+  $('invertMask').checked = !!state.invertMask;
+  $('acrylicInk').value = state.acrylicInk;
   applyArtPlacement();
   foilUniforms.foilType.value = FOIL_INDEX[state.foil] ?? 0;
   foilUniforms.amount.value = state.amount / 100;
+  applyFinish();
   syncLabels();
   applyBackground();
   applyLight();
@@ -1784,17 +2154,24 @@ function settingsObject(artMax) {
     artX: state.artX, artY: state.artY, artScale: state.artScale,
     edgeStyle: state.edgeStyle, edgeWidth: state.edgeWidth, frame: state.frame, frameWidth: state.frameWidth,
     mat: state.mat, matWidth: state.matWidth, background: state.background, light: state.light, shadow: state.shadow,
+    paper: state.paper, spot: state.spot, invertMask: !!state.invertMask, acrylicInk: state.acrylicInk,
     camera: snapshotCamera(),
     artworkName: art.isDemo ? null : art.name,
-    artwork: art.isDemo ? null : (artMax > 800 ? makeStoredURL(art.canvas, artMax) : art.storedURL)
+    artwork: art.isDemo ? null : (artMax > 800 ? makeStoredURL(art.canvas, artMax) : art.storedURL),
+    maskName: mask.texture ? mask.name : null,
+    mask: mask.texture && mask.canvas ? (artMax > 800 ? makeStoredURL(mask.canvas, artMax) : mask.storedURL) : null
   };
 }
 function persist() {
   const data = settingsObject(768);
   try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
   catch {
-    data.artwork = null;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* quota */ }
+    data.mask = null;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+    catch {
+      data.artwork = null;
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* quota */ }
+    }
   }
 }
 function scheduleSave() {
@@ -1828,6 +2205,10 @@ function applyState(data) {
   state.artX = clamp(Number.isFinite(Number(data.artX)) ? Number(data.artX) : 0, -2, 2);
   state.artY = clamp(Number.isFinite(Number(data.artY)) ? Number(data.artY) : 0, -2, 2);
   state.artScale = clamp(Number.isFinite(Number(data.artScale)) ? Number(data.artScale) : 1, 0.25, 3);
+  state.paper = pick(PAPERS, data.paper, DEFAULTS.paper);
+  state.spot = pick(SPOTS, data.spot, DEFAULTS.spot);
+  state.acrylicInk = pick(INKS, data.acrylicInk, DEFAULTS.acrylicInk);
+  state.invertMask = data.invertMask === true;
 }
 
 function setStatus(text) { $('status').textContent = text; }
@@ -1987,6 +2368,7 @@ async function importJSON(file) {
       c.height = Math.max(1, Math.round(img.height * scale));
       c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
       setArt(c, '匯入的圖稿', false);
+      await restoreMask(data);
     } catch { setStatus('設定已讀取，但圖稿無法還原。'); }
   }
   rebuild('none');
@@ -2020,6 +2402,7 @@ function refreshThumbs() {
         console.error(err);
         continue;
       }
+      applySurfaceFlags();
       scene.background = new THREE.Color(THUMB_BG[id]);
       const frame = productFrameFor(thumbCam);
       thumbCam.position.copy(frame.center).add(new THREE.Vector3().setFromSphericalCoords(frame.dist, 1.18, 0.66));
@@ -2180,6 +2563,38 @@ function bind() {
     e.target.value = '';
     if (file) loadUpload(file);
   });
+  $('maskFile').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (file) loadMask(file);
+  });
+  $('clearMask').addEventListener('click', () => {
+    clearMask(true);
+    setStatus('已清除白墨範圍。');
+    scheduleSave();
+  });
+  $('invertMask').addEventListener('change', (e) => {
+    state.invertMask = e.target.checked;
+    applyFinish();
+    syncMaskNote();
+    scheduleSave();
+  });
+  $('paper').addEventListener('change', (e) => {
+    state.paper = e.target.value;
+    applyFinish();
+    scheduleSave();
+  });
+  $('spot').addEventListener('change', (e) => {
+    state.spot = e.target.value;
+    applyFinish();
+    scheduleSave();
+  });
+  $('acrylicInk').addEventListener('change', (e) => {
+    state.acrylicInk = e.target.value;
+    applyFinish();
+    updateChrome();
+    scheduleSave();
+  });
   stage.addEventListener('dragover', (e) => e.preventDefault());
   stage.addEventListener('drop', (e) => {
     e.preventDefault();
@@ -2257,6 +2672,56 @@ function bind() {
   }, { passive: false });
   setMoveMode(false);
 }
+async function loadMask(file) {
+  if (file.type && !file.type.startsWith('image/')) {
+    maskError = '請上傳 PNG 或 JPG。';
+    setStatus(maskError);
+    syncMaskNote();
+    return;
+  }
+  if (art.isDemo) {
+    maskError = '請先上傳原圖，再上傳相同尺寸的白墨範圍。';
+    setStatus(maskError);
+    syncMaskNote();
+    return;
+  }
+  try {
+    const decoded = await fileToCanvas(file);
+    if (decoded._srcW !== art.srcW || decoded._srcH !== art.srcH) {
+      maskError = `尺寸不符：原圖為 ${art.srcW}×${art.srcH}，白墨圖為 ${decoded._srcW}×${decoded._srcH}，請上傳完全相同尺寸的圖檔以確保對位。`;
+      setStatus(maskError);
+      syncMaskNote();
+      return;
+    }
+    let canvas = decoded;
+    if (decoded.width !== art.width || decoded.height !== art.height) {
+      const fitted = document.createElement('canvas');
+      fitted.width = art.width;
+      fitted.height = art.height;
+      fitted.getContext('2d').drawImage(decoded, 0, 0, art.width, art.height);
+      canvas = fitted;
+    }
+    applyMaskCanvas(canvas, file.name, decoded._srcW, decoded._srcH);
+    setStatus(`已套用白墨範圍 ${decoded._srcW}×${decoded._srcH}。`);
+    scheduleSave();
+  } catch {
+    maskError = '這張白墨圖讀不了，請改用 PNG 或 JPG。';
+    setStatus(maskError);
+    syncMaskNote();
+  }
+}
+async function restoreMask(data) {
+  if (!data || typeof data.mask !== 'string' || !data.mask.startsWith('data:image/') || art.isDemo) return;
+  try {
+    const img = await loadImage(data.mask);
+    if (img.width !== art.width || img.height !== art.height) return;
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    applyMaskCanvas(c, data.maskName || '白墨', art.srcW, art.srcH);
+  } catch { /* keep going without the mask */ }
+}
 async function loadUpload(file) {
   if (file.type && !file.type.startsWith('image/')) {
     $('filename').textContent = '請上傳 PNG 或 JPG。';
@@ -2305,6 +2770,7 @@ async function boot() {
       c.height = Math.max(1, Math.round(img.height * scale));
       c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
       setArt(c, (saved && saved.artworkName) || '已儲存的圖稿', false);
+      await restoreMask(saved);
     } catch {
       setArt(makeDemo(), '內建示意圖', true);
     }
